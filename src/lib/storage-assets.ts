@@ -45,12 +45,19 @@ export async function signStorageReference(
   const path = getStorageObjectPath(value, bucket);
   if (!path) return value;
 
+  // announcement-media is a public bucket, so return its permanent public URL directly
+  if (bucket === 'announcement-media') {
+    const { data } = supabase.storage.from(bucket).getPublicUrl(path);
+    return data.publicUrl;
+  }
+
   const { data, error } = await supabase.storage
     .from(bucket)
     .createSignedUrl(path, SIGNED_URL_EXPIRY_SECONDS);
 
   if (error) {
-    throw new Error(`Failed to create a signed ${bucket} URL: ${error.message}`);
+    console.error(`Failed to create a signed ${bucket} URL: ${error.message}`);
+    return null;
   }
 
   return data.signedUrl;
